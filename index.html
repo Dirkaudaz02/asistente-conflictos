@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asistente de Resolución de Conflictos</title>
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --bg: #f5f7fa;
+            --card: #ffffff;
+            --text: #333333;
+            --accent: #e74c3c;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .container {
+            background-color: var(--card);
+            width: 100%;
+            max-width: 600px;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        h1, h2 { text-align: center; color: var(--primary); }
+        .step-indicator {
+            text-align: center;
+            font-size: 0.9em;
+            color: #888;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .content-box {
+            margin-bottom: 25px;
+        }
+        .actions-list {
+            background: #eef4fc;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary);
+            margin-bottom: 15px;
+        }
+        .examples-box {
+            background: #fff8e1;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            margin-bottom: 20px;
+        }
+        .examples-box strong { display: block; margin-bottom: 5px; color: #d35400; }
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            resize: vertical;
+            min-height: 80px;
+            font-family: inherit;
+            margin-bottom: 15px;
+            box-sizing: border-box; 
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-top: 10px;
+        }
+        button:hover { background-color: #357abd; }
+        button.secondary {
+            background-color: #95a5a6;
+            margin-top: 10px;
+        }
+        .hidden { display: none; }
+        .fade-in { animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container" id="app">
+    <div id="start-screen" class="fade-in">
+        <h1>Asistente de Conflictos</h1>
+        <p style="text-align: center;">¿Cuál es la situación actual?</p>
+        <button onclick="startTechnique(1)">La otra parte me está planteando un conflicto (Ellos están molestos)</button>
+        <button onclick="startTechnique(2)" style="background-color: var(--accent);">Yo necesito plantear un conflicto (Yo necesito corregir o poner un límite)</button>
+    </div>
+
+    <div id="step-screen" class="hidden fade-in">
+        <div class="step-indicator" id="step-number">Etapa 1 de 5</div>
+        <h2 id="step-title">Título de la Etapa</h2>
+        
+        <div class="actions-list">
+            <strong>Acciones Clave:</strong>
+            <ul id="step-actions" style="margin: 5px 0 0 20px; padding: 0;"></ul>
+        </div>
+
+        <div class="examples-box">
+            <strong>Ejemplos:</strong>
+            <div id="step-examples"></div>
+        </div>
+
+        <div class="content-box">
+            <label for="user-input" style="font-weight: bold; display: block; margin-bottom: 8px;" id="input-label">Tu borrador / Notas:</label>
+            <textarea id="user-input" placeholder="Escribe aquí tu respuesta o lo que dirás..."></textarea>
+        </div>
+
+        <button onclick="nextStep()">Siguiente Paso</button>
+        <button class="secondary" onclick="restart()">Reiniciar</button>
+    </div>
+
+    <div id="final-screen" class="hidden fade-in">
+        <h1>Resumen de tu Estrategia</h1>
+        <p>Aquí tienes un resumen de lo que preparaste. Úsalo como guía.</p>
+        <div id="summary-content" style="white-space: pre-wrap; background: #fff; padding: 15px; border: 1px solid #ddd; border-radius: 8px;"></div>
+        <button onclick="restart()">Comenzar Nuevo Caso</button>
+    </div>
+</div>
+
+<script>
+    // DATOS DE LAS TÉCNICAS
+    const techniques = {
+        1: {
+            name: "Recepción Activa",
+            steps: [
+                {
+                    title: "1. Deje hablar",
+                    actions: ["Escuche sin interrumpir.", "No se justifique antes de tiempo.", "No discuta."],
+                    examples: "Liderazgo: Tu colaborador descarga frustración. Tú mantienes silencio y asientes.<br>Familiar: Tu pareja reclama en tono alto. Tú respiras y no contraatacas.",
+                    question: "¿Qué te está diciendo la otra persona? (Escucha y anota mentalmente, no respondas aún)."
+                },
+                {
+                    title: "2. Explore",
+                    actions: ["Haga preguntas.", "Busque hechos concretos tras la emoción."],
+                    examples: "Liderazgo: '¿Qué tareas específicas te quitan más tiempo?'<br>Familiar: '¿Te molesta que llegué tarde hoy o sientes que no estoy presente en general?'",
+                    question: "Escribe una pregunta exploratoria para entender la raíz del problema:"
+                },
+                {
+                    title: "3. Resuma",
+                    actions: ["Parafrasee lo dicho.", "Incluya hechos y emociones para validar."],
+                    examples: "Liderazgo: 'Entonces, sientes que el nuevo proyecto te tiene agotado...'<br>Familiar: 'Si te entiendo bien, te sientes solo/a en la crianza...'",
+                    question: "Escribe cómo resumirías lo que la otra persona siente:"
+                },
+                {
+                    title: "4. Identifique la expectativa",
+                    actions: ["Pregunte qué espera la persona de usted.", "Busque la solución en ellos."],
+                    examples: "Liderazgo: '¿Qué necesitas puntualmente de mí ahora?'<br>Familiar: '¿Qué cambio concreto necesitas ver en mi horario?'",
+                    question: "Pregunta directamente qué necesitan para solucionar esto:"
+                },
+                {
+                    title: "5. Acuerdo",
+                    actions: ["Logre un compromiso viable.", "Comprometa una acción visible."],
+                    examples: "Liderazgo: 'Vamos a hacer esto: delega el informe X a Juan.'<br>Familiar: 'Me comprometo a llegar a las 19:00 hrs martes y jueves.'",
+                    question: "¿A qué acuerdo pueden llegar? Escríbelo aquí:"
+                }
+            ]
+        },
+        2: {
+            name: "Planteamiento Asertivo",
+            steps: [
+                {
+                    title: "1. Genere contexto",
+                    actions: ["Prepare el planteamiento.", "Busque un espacio tranquilo y privado."],
+                    examples: "Liderazgo: Cita a sala privada. Ten anotados los hechos.<br>Familiar: Espera un momento de calma, no apenas llegar.",
+                    question: "¿Cuándo y dónde vas a plantear este tema? (Define el contexto):"
+                },
+                {
+                    title: "2. Mencione la situación",
+                    actions: ["Exprese la decisión/problema claramente.", "Fundamente con normas/datos."],
+                    examples: "Liderazgo: 'Noté que respondiste agresivo. El respeto es intransable.'<br>Familiar: 'Vi un gasto grande que no conversamos. Acordamos ahorrar.'",
+                    question: "Escribe tu frase de apertura (Hechos concretos, no juicios):"
+                },
+                {
+                    title: "3. Aclare",
+                    actions: ["Verifique que entendió.", "Escuche objeciones, valídelas, pero insista."],
+                    examples: "Liderazgo: 'Entiendo la presión (valida), pero no permito malos tratos (insiste).'<br>Familiar: 'Entiendo que era oferta (valida), pero el acuerdo es importante (insiste).'",
+                    question: "¿Qué dirás si se justifican? (Valida la emoción, mantén el punto):"
+                },
+                {
+                    title: "4. Genere alternativas",
+                    actions: ["Defina cómo implementar.", "Acepte sugerencias si son viables."],
+                    examples: "Liderazgo: 'Prefiero que pidas un receso antes de explotar.'<br>Familiar: 'Propongo usar un chat para avisarnos gastos.'",
+                    question: "Propón una alternativa o solución concreta:"
+                },
+                {
+                    title: "5. Cierre",
+                    actions: ["Sintetice lo acordado.", "Deje registro o cierre el pacto."],
+                    examples: "Liderazgo: 'Perfecto. Quedamos en que si estás saturado me avisas.'<br>Familiar: 'Listo. Gastos sobre $50k los conversamos antes.'",
+                    question: "Escribe cómo cerrarás la conversación confirmando el acuerdo:"
+                }
+            ]
+        }
+    };
+
+    let currentTechnique = null;
+    let currentStepIndex = 0;
+    let userResponses = [];
+
+    function startTechnique(id) {
+        currentTechnique = techniques[id];
+        currentStepIndex = 0;
+        userResponses = [];
+        
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('step-screen').classList.remove('hidden');
+        renderStep();
+    }
+
+    function renderStep() {
+        const step = currentTechnique.steps[currentStepIndex];
+        
+        document.getElementById('step-number').innerText = `Etapa ${currentStepIndex + 1} de 5: ${currentTechnique.name}`;
+        document.getElementById('step-title').innerText = step.title;
+        
+        // Render Actions List
+        const actionsList = document.getElementById('step-actions');
+        actionsList.innerHTML = "";
+        step.actions.forEach(action => {
+            const li = document.createElement('li');
+            li.innerText = action;
+            actionsList.appendChild(li);
+        });
+
+        document.getElementById('step-examples').innerHTML = step.examples;
+        document.getElementById('input-label').innerText = step.question;
+        document.getElementById('user-input').value = ""; // Clear text area
+        document.getElementById('user-input').focus();
+    }
+
+    function nextStep() {
+        const inputVal = document.getElementById('user-input').value;
+        userResponses.push({
+            step: currentTechnique.steps[currentStepIndex].title,
+            response: inputVal
+        });
+
+        if (currentStepIndex < 4) {
+            currentStepIndex++;
+            renderStep();
+        } else {
+            showSummary();
+        }
+    }
+
+    function showSummary() {
+        document.getElementById('step-screen').classList.add('hidden');
+        document.getElementById('final-screen').classList.remove('hidden');
+
+        let summaryHTML = "";
+        userResponses.forEach(item => {
+            summaryHTML += `<strong>${item.step}</strong>\n${item.response ? item.response : "(Sin notas)"}\n\n`;
+        });
+        document.getElementById('summary-content').innerText = summaryHTML;
+    }
+
+    function restart() {
+        document.getElementById('final-screen').classList.add('hidden');
+        document.getElementById('step-screen').classList.add('hidden');
+        document.getElementById('start-screen').classList.remove('hidden');
+        currentTechnique = null;
+    }
+</script>
+
+</body>
+</html>
